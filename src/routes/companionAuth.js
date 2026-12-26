@@ -81,7 +81,9 @@ router.post("/companion/google", loginLimiter, jsonParser, async (req, res) => {
 
 	const { sub: google_id, email, name: full_name, picture } = payload;
 	const token = jwt.sign(
-		{ app: "companion", google_id, email, email_verified: true, full_name, picture, client_ip: req.ip },
+		// auth_at: when Google vouched for them. Core reads it to require a fresh
+		// sign-in for leaving LOCK DOWN; a refresh below carries it, never renews it.
+		{ app: "companion", google_id, email, email_verified: true, full_name, picture, client_ip: req.ip, auth_at: Math.floor(Date.now() / 1000) },
 		config.JWT_SECRET,
 		{ expiresIn: SESSION_TTL_SECONDS }
 	);
@@ -161,6 +163,7 @@ router.post("/companion/refresh", refreshLimiter, (req, res) => {
 			full_name: s.full_name,
 			picture: s.picture,
 			client_ip: req.ip,
+			...(s.auth_at ? { auth_at: s.auth_at } : {}),
 		},
 		config.JWT_SECRET,
 		{ expiresIn: remaining }
