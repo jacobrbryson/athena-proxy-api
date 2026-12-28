@@ -241,6 +241,11 @@ function forwardPublic(method, path) {
 }
 
 router.post("/devices/pair", pairLimiter, jsonParser, forwardPublic("POST", "/devices/pair"));
+// A Windows PC asks every few seconds for the token an adult is approving on the
+// Companion site. Its 256-bit secret can't be guessed, so this only stops floods.
+const linkLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false,
+	message: { success: false, message: "Too many attempts. Please wait and try again." } });
+router.post("/devices/link", linkLimiter, jsonParser, forwardPublic("POST", "/devices/link"));
 router.get("/llm/manifest", forwardPublic("GET", "/llm/manifest"));
 
 // -------------------------------------------------------------------
